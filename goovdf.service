@@ -1,0 +1,14 @@
+[Unit]
+Description=goovdf · vdf ticker for goo · one ~2s rung per loop while goo is awake
+After=goo.service
+
+[Service]
+ExecStart=/home/cc/lol/.venv/bin/python /opt/goo/goovdf.py
+Environment=LOL_TICKS=147000
+Restart=always
+RestartSec=10
+Nice=19
+User=cc
+
+[Install]
+WantedBy=multi-user.target

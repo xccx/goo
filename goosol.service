@@ -1,0 +1,15 @@
+[Unit]
+Description=goosol · solana finalized slot watcher for goo · 1 line per 2s max
+After=goo.service
+
+[Service]
+ExecStart=/usr/bin/node /opt/goo/goosol.js
+Restart=always
+RestartSec=10
+Nice=19
+CPUSchedulingPolicy=idle
+IOSchedulingClass=idle
+User=cc
+
+[Install]
+WantedBy=multi-user.target

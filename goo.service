@@ -1,0 +1,11 @@
+[Unit]
+Description=goo · good timer relay · goo.th.ai · roughtime answers player lines, sleeps when idle
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/node /opt/goo/goo.js
+Restart=always
+User=cc
+
+[Install]
+WantedBy=multi-user.target

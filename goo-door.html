@@ -1,0 +1,240 @@
+<!doctype html><meta charset=utf-8><title>goo</title>
+<link rel=icon href="data:image/x-icon;base64,AAABAAEAEBAAAAAAIACEAAAAFgAAAIlQTkcNChoKAAAADUlIRFIAAAAQAAAAEAgGAAAAH/P/YQAAAEtJREFUeJxjYBhowIgp9P8/KhdNCSOqHiYqugDNZnSAwyXUcAEBmwm4hGIXsJCqAT0o6BcL/9GSDCMD9WIBwy4Ul+CyGQYodsHAAwDB/BAUsscw9gAAAABJRU5ErkJggg==">
+<meta name=viewport content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#111;--fg:#ddd;--dim:#666;--ok:#4c6;--act:#f90}
+@media(max-width:480px){body{font-size:13px!important}}
+body{background:var(--bg);color:var(--fg);font:15px/1.45 ui-monospace,Menlo,monospace;margin:0;padding:16px}
+pre{margin:0;white-space:pre;overflow-x:auto}
+a{color:var(--act)}
+.live{color:var(--ok)}.tmi{color:var(--dim)}
+#nos input{font:inherit;background:#222;color:var(--fg);border:1px solid #444;padding:1px 4px;width:14ch}#nos button{font:inherit;background:var(--act);color:#111;border:0;padding:1px 8px;cursor:pointer}
+#now .n{color:var(--act);cursor:pointer}#now .d{color:var(--dim)}#now .est{filter:blur(1.5px)}
+</style>
+<pre><a href="https://github.com/xccx/goo">github.com/xccx/goo</a> order observing secs, any relay
+sybil welcome, except while secs are out of order
+game: squeeze the SHIT outta wrong, bad, fake secs
+play: for a good timer
+
+ASK = how fast who cares?
+SHIT = sign hash index timestamps
+SECS = whole or fractional seconds
+GEFN = good enough for now
+AUTH = nostr gefn, else sig whatever
+CLOCK = quartz, roughtime, sol, chia, btc, etc
+STOMP = OTS block height, never 600 secs, 3% backwards
+<span class=live id=el>0.000</span> = secs elapsed before you goo'd
+<span id=nos style="display:none"></span><span class=tmi>- - - -
+
+A  WHAT TIME IS IT?
+
+B  WHO CARES? HOW FAST? BY WEN?
+   WEN   expiry time in future
+   SECS  whole or fractional seconds
+   WOW   momentum: faster or slower
+   WHO   any key coordinating answers
+   LOL   logs on log while answering
+
+C  GOO   game of order observing secs spans
+   PLAY  players coordinate keys and clocks
+   CITE  sign one line on log observing secs
+   TICK  cite a clock's signed old secs
+   TOCK  clocks and players cite your new secs
+   SPAN  time delay between tick and tock
+   OOPS  2 lines you signed can't both be true: out
+   GOOD  0-1, long old log holds true secs, or not
+   KIN   sign "mom e-&lt;sender&gt;". MOM vouches or denies
+   ASK   find better rules. SAY what broke WHEN
+   COPY  from &lt;sender&gt;, distribute as &lt;you&gt;
+   GG    play until 32-bit signed unixtime, then restart
+
+DATA:
+   g0 350640000 = 2026-12-09 19:14:08 UTC
+   asleep <span class=live id=asl>yes</span>
+
+USES:
+1 adoption momentum timer for anything, including goo
+2 audit log order for 2+ keys answering 1 prompt
+3 git commit times bounded by secs, not claims
+4 coordinate free agents solving subtasks for a task
+5 trade time confirming inside tighter secs spans
+6 provenance of this from that
+7 name secs in logical order from physical measure
+8 observe time as who cares how fast by wen
+9 for a good timer
+
+
+CLOCKS
+#  NAME          ERR            TICK    SIGNER          PQ   NOTE
+1  GALILEO OSNMA ~tens of ns    nav     EU sats         no   live Jul 2025, needs gnss rx
+2  ROUGHTIME     RADI, own      on ask  each server     no   RFC 10049, chain = liar proof
+3  HBAR          sub-sec        ns      council median  no   ~2.5s lag, permissioned
+4  SOL           1s field       400ms   stake median    no   bound 25% fast / 150% slow vs PoH
+5  NEAR          ns field, ?    600ms   producer        no   1.2s final, future bound not verified
+6  AVAX          +10s, &gt;=parent ms      validator       no   ms field since Granite
+7  DRAND quick   3s round       3s      BLS threshold   no   AFTER proof, sig unguessable
+8  TRON          ?              3s      27 SRs          no   gaps to 9s at maintenance
+9  ETH           0 in slot      12s     slot proposer   no   fixed slot, L2s ride it
+10 STARKNET      sequencer ts   &lt;=9.5s  sequencer       part STARK proofs hash-based, settles ETH
+11 BITTENSOR     +60s default   12s     Aura authors    no   substrate
+12 CHIA          +2m, &gt;prev tx  ~52s    farmer + VDF    no   only one proving elapsed secs
+13 NIST BEACON   60s pulse      60s     NIST            no   one US lab, hash-chained
+14 ZCASH         &lt;=MTP+90m      75s     miner           no   &gt; MTP of 11
+15 PEARL         btc rule?      ~194s   miner PoUW      yes  XMSS + hash proofs, mainnet Apr 2026
+16 BTC           +2h, &gt;MTP      600s    miner           no   loosest secs, heaviest energy
+17 OTS           btc + wait     btc     calendars&gt;btc   no   goo BEFORE floor
+-  QRL           ?              ?       XMSS            yes  2.0 Zond on testnet, parked
+-  ALGO          ?              ?       Falcon proofs   part state proof per 256 rnd, parked
+
+NOW
+<span id=now></span>
+
+<a href="#">[TOP]</a></span></pre>
+<script>
+// elapsed: secs since this page loaded, so waiting reads as time passing
+const t0=performance.now();setInterval(()=>{document.getElementById('el').textContent=((performance.now()-t0)/1000).toFixed(3)},47);
+// asleep: from /now, public, numbers only
+async function now(){try{const r=await fetch('/now');if(!r.ok)return;const N=await r.json();document.getElementById('asl').textContent=N.asleep?'yes':'no, '+N.hands+' playing'}catch(e){}}
+now();setInterval(now,15000);
+</script>
+<script>
+// NOSTR: shown only when a NIP-07 signer (nos2x, alby..) is in this browser. your nostr key signs one goo line.
+// kind 2038 event, content = the goo line, not published anywhere: only its sig rides in the line. door key stays in this page
+const nhex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const nbytes=h=>new Uint8Array(h.match(/../g).map(x=>parseInt(x,16)));
+async function nsign(key,what,say){
+ key=key.trim();what=what.replace(/[\t\r\n]+/g,' ').trim();if(!key||!what)return say('door key and what, please');
+ try{
+  const pub=await window.nostr.getPublicKey();if(!/^[0-9a-f]{64}$/.test(pub))return say('signer gave no pubkey');
+  const who='n-'+nhex(await crypto.subtle.digest('SHA-256',nbytes(pub))).slice(0,16);
+  const tk=await fetch('/tick',{headers:{authorization:'Bearer '+key}});if(!tk.ok)return say('tick: '+tk.status+' '+(await tk.text()).trim());
+  const after=(await tk.text()).trim().split(' ')[0];
+  const now=Date.now(),when=(now/1000).toFixed(3),ca=Math.floor(now/1000),content=`${when}\t${who}\t${after}\t${what}`;
+  const ev=await window.nostr.signEvent({kind:2038,created_at:ca,tags:[],content});
+  if(!ev||ev.pubkey!==pub||ev.content!==content||ev.created_at!==ca||ev.kind!==2038||!/^[0-9a-f]{128}$/.test(ev.sig||''))return say('signer changed the event, not posted');
+  const line=`${content} |nostr ${pub} ${ca} ${ev.sig}`;
+  const r=await fetch('/line',{method:'POST',headers:{authorization:'Bearer '+key},body:line});
+  say(r.ok?`posted as ${who}. where ${(await r.text()).trim()}`:'line: '+r.status+' '+(await r.text()).trim());
+ }catch(e){say('stopped: '+(e&&e.message||e))}}
+
+// show the NOSTR row only if a signer is here. extensions inject window.nostr a moment after load
+function nshow(){if(!window.nostr||document.getElementById('nk'))return;document.getElementById('nos').innerHTML=
+ '\nNOSTR  your nostr key signs a goo line (nos2x, alby..)\n KEY  <input id=nk type=password placeholder="door key">  WHAT <input id=nw placeholder="say what">  <button id=nb>SIGN</button>\n <span id=ns class=live></span>\n';
+ document.getElementById('nb').onclick=()=>nsign(document.getElementById('nk').value,document.getElementById('nw').value,t=>document.getElementById('ns').textContent=t)}
+[300,1500,4000].forEach(ms=>setTimeout(nshow,ms));
+</script>
+<script>
+// NOW rows: th.ai time8.js, copied in whole, unchanged
+/*
+time8.js
+TIME8: one moment, every way to say it. the THING behind /time8 on every door.
+api:  time8(ms, stomp) -> [[NAME, value, note], ...]   node + browser
+      time8Page(el, stomp)  browser: one row per clock, NAME6 VALUE note,
+                            long NAME packs to FILE.., press = unpack/pack
+                            ~guess values show blurred (class est), no ~
+                            returns {toggle()}: onff pause, so text can be selected
+                            browser adds whirl rows (us ns ps fs) + guesses drift. .txt stays crisp
+used: /time8 page, /time8.txt, /time8.js. any door via snippets/tot.conf
+bell: stomp = latest bitcoin block height, from the log
+loltime = 2147483648 - unixtime (magnitude)
+names: timerz -> timez -> time8
+by cloe n:b27d51d0 for tot. no deps.
+THING name = sha256 of this file: logged + stomped, see the log.
+*/
+// time8(ms, stomp) -> [[NAME, value, note], ...]
+function time8(ms, stomp) {
+  var s = Math.floor(ms / 1000), lol = 2147483648 - s, B = BigInt(s), sub = BigInt(ms % 1000) * 10000n, d = new Date(ms);
+  if (typeof window !== "undefined") sub += BigInt(Math.floor((performance.now() % 1) * 10000)); /* tots: 100ns digits whirl. bots: honest 0000 */
+  var p = function (n, w) { return String(n).padStart(w || 2, "0"); };
+  var jd = ms / 86400000 + 2440587.5;
+  var doy = Math.floor((ms - Date.UTC(d.getUTCFullYear(), 0, 1)) / 86400000) + 1;
+  var wd = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())), dn = wd.getUTCDay() || 7;
+  wd.setUTCDate(wd.getUTCDate() + 4 - dn);
+  var wk = Math.ceil(((wd - Date.UTC(wd.getUTCFullYear(), 0, 1)) / 86400000 + 1) / 7);
+  var beat = (((s + 3600) % 86400) + (ms % 1000) / 1000) / 86.4;
+  var dec = (s % 86400) / 0.864;
+  var mc = Math.floor(jd + 0.5) - 584283;
+  var local = typeof window !== "undefined" ? d.toString().replace(/ \(.*\)$/, "") : "(your clock, see it in a browser)";
+  var rows = [
+    ["LOL", lol, "secs to 2038.lol countdown"],
+    ["LOLMS", 2147483648000 - ms, "ms left to 2038"],
+    ["UNIX", s, "secs since 1970-01-01 UTC"],
+    ["UNIXMS", ms, "ms since 1970. the log's WHEN"],
+    ["BANG", String(420000000000000000n + B), "secs since big bang (420 quadrillion, locked)"],
+    ["STOMP", stomp, "latest bitcoin block. the bell"],
+    ["BLOCKS", "~" + Math.floor(lol / 600), "bitcoin blocks left to 2038, est"],
+    ["BTC2038", "~" + (stomp + Math.floor(lol / 600)), "block height when 2038 hits, est"],
+    ["999999", "~" + Math.max(0, 1000000 - stomp), "stomps left to bitcoin block 1,000,000 (WEN ~" + new Date(ms + Math.max(0, 1000000 - stomp) * 600000).toISOString().slice(0, 10) + ")"],
+    ["YRS", (lol / 31556952).toFixed(6), "years left to 2038"],
+    ["DAYS", (lol / 86400).toFixed(4), "days left to 2038"],
+    ["MOONS", (lol / 2551442.9).toFixed(3), "full moons left to 2038"],
+    ["PCT32", (s / 21474836.48).toFixed(6) + "%", "how full the 32-bit clock is"],
+    ["UNIX32", 4294967296 - s, "secs left to 2106, unsigned 32-bit end"],
+    ["HEX", s.toString(16), "unix in hex"],
+    ["B36", s.toString(36), "unix in base36. shortest"],
+    ["OCT", s.toString(8), "unix in octal"],
+    ["BIN", s.toString(2), "unix in binary. 31 bits"],
+    ["UTC", d.toISOString().replace("T", " ").slice(0, 19), "world clock"],
+    ["ISO", d.toISOString(), "machine standard, ms"],
+    ["LOCAL", local, "your clock"],
+    ["DOY", d.getUTCFullYear() + "." + p(doy, 3), "year . day of year"],
+    ["WEEK", d.getUTCFullYear() + "-W" + p(wk), "iso week"],
+    ["UDAYS", (s / 86400).toFixed(5), "days since 1970"],
+    ["JD", jd.toFixed(5), "julian day. astronomers"],
+    ["MJD", (jd - 2400000.5).toFixed(5), "modified julian day. satellites"],
+    ["EXCEL", (ms / 86400000 + 25569).toFixed(5), "spreadsheet serial date"],
+    ["NTP", s + 2208988800, "secs since 1900. network time"],
+    ["GPS", s - 315964800 + 18, "gps secs since 1980 (+18 leap)"],
+    ["TAI", s + 37, "atomic time, unix-style (+37 leap)"],
+    ["COCOA", s - 978307200, "apple: secs since 2001"],
+    ["FILETIME", String((B + 11644473600n) * 10000000n + sub), "windows: 100ns ticks since 1601"],
+    ["DOTNET", String((B + 62135596800n) * 10000000n + sub), ".net: 100ns ticks since year 1"],
+    ["BEAT", "@" + beat.toFixed(2), "swatch internet time, 1000 beats a day"],
+    ["DECIMAL", Math.floor(dec / 10000) + "h" + p(Math.floor(dec / 100) % 100) + "m" + p(Math.floor(dec) % 100) + "s", "french decimal time, 10h days, UTC"],
+    ["MAYA", Math.floor(mc / 144000) + "." + Math.floor(mc / 7200) % 20 + "." + Math.floor(mc / 360) % 20 + "." + Math.floor(mc / 20) % 18 + "." + mc % 20, "maya long count"],
+    ["MARS", ((jd + 69.184 / 86400 - 2405522.0028779) / 1.0274912517).toFixed(4), "mars sol date"],
+  ];
+  if (typeof window !== "undefined") rows.splice(4, 0, ...whirl(ms)); /* tot-only TMI rows after UNIXMS; bots (.txt) stay crisp */
+  return rows;
+}
+// browser-only joke precision: real ms + perf sub-ms, then digits nobody can know. whirls every frame
+function whirl(ms) {
+  var r = function (n) { var o = ""; while (o.length < n) o += Math.floor(Math.random() * 10); return o; };
+  var sub = String(Math.floor((performance.now() % 1) * 1000)).padStart(3, "0");
+  var lolms = 2147483648000 - ms;
+  return [
+    ["UNIXUS", ms + sub, "microsecs since 1970"],
+    ["UNIXNS", ms + sub + r(3), "nanosecs since 1970"],
+    ["UNIXPS", ms + sub + r(6), "picosecs since 1970"],
+    ["LOLPS", lolms + r(9), "picosecs to 2038. you are slow"],
+    ["BANGFS", String(420000000000000000n + BigInt(Math.floor(ms / 1000))) + String(ms % 1000).padStart(3, "0") + sub + r(9), "femtosecs since big bang"],
+  ];
+}
+// browser: one row per timer. NAME 6 wide, click a long name to unpack/pack (like {npub}). value col aligned, note trails.
+function time8Page(el, stomp) {
+  var open = {}, S = typeof stomp === "function" ? stomp : function () { return stomp; };
+  function esc(x) { return String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+  function draw() {
+    el.innerHTML = time8(Date.now(), S()).map(function (r) {
+      var k = r[0], nm = open[k] || k.length <= 6 ? k : k.slice(0, 4) + "..";
+      var v = String(r[1]), est = v.charAt(0) === "~"; /* ~ = a guess: shown blurred (class est), no ~ */
+      if (est) { v = v.slice(1); var n = Number(v), a = Math.max(1, Math.round(Math.min(n, 600000) * 0.0005)); v = String(n + Math.round(a * Math.sin(Date.now() / 7000 + n))); } /* guesses drift slowly */
+      return '<span class="n" data-k="' + k + '">' + nm + '</span>' + " ".repeat(Math.max(1, 7 - nm.length)) +
+        '<span class="v' + (est ? ' est' : '') + '">' + esc(v.padEnd(19)) + '</span>  <span class="d">' + esc(r[2]) + '</span>';
+    }).join("\n");
+  }
+  el.addEventListener("mousedown", function (e) { /* on press: 100ms redraw swaps the span out before a click completes */ var k = e.target.dataset && e.target.dataset.k; if (k && k.length > 6) { open[k] = !open[k]; draw(); } });
+  var paused = false; /* onff: paused = values stop, text selectable */
+  var raf = window.requestAnimationFrame || function (f) { return setTimeout(f, 50); };
+  draw(); (function loop() { if (!paused) draw(); raf(loop); })(); /* every frame: the whirl whirls */
+  return { toggle: function () { paused = !paused; if (!paused) draw(); return paused; } };
+}
+if (typeof module !== "undefined") module.exports = time8;
+
+</script>
+<script>
+// STOMP: bitcoin tip from mempool.space, else the th.ai bell. 0 until one answers
+var STOMP=0;function bell(){fetch('https://mempool.space/api/blocks/tip/height',{cache:'no-store'}).then(r=>r.ok?r.text():Promise.reject()).then(t=>{if(+t>0)STOMP=+t}).catch(()=>{})}
+bell();setInterval(bell,60000);
+time8Page(document.getElementById('now'),()=>STOMP);
+</script>

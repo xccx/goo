@@ -1,0 +1,139 @@
+GOO KIT  -350640000   the live goo.th.ai, as running. one relay, three clocks, staff, one check, one fold
+node + python3 + openssl 3. no npm. one append-only text file
+
+LINE   when<TAB>who<TAB>after<TAB>what |sig <pub b64> <sig b64>
+       CITES (after) are 32 hex: sha256(cited line)[:32]. labels (who,
+       check rows) stay 16 hex: hold the unique, show the label, lengthen only to stop twins
+       when = secs, ms fractions (1794940348.440). who = e-<sha256(pub) 16 hex>
+       e- = ed25519 (k- is kept for KEZ). the letter names the sig scheme.
+       n- = nostr (BIP340 schnorr, secp256k1). who = n-<sha256(32-byte pub)[:16]>. what ends " |nostr <pub hex> <created_at> <sig hex>":
+       the sig is over the nostr event id of {kind 2038, tags [], created_at, content = "when<TAB>who<TAB>after<TAB>what"}.
+       any NIP-07 signer (nos2x, alby..) makes it: the door shows a NOSTR row when one is in your browser. kind 2038 is no feed
+       kind, the event is never published. any other letter-<16 hex> is NOSIG until goo has a checker for it
+       ed25519 over "when<TAB>who<TAB>after<TAB>what". where = sha256(line) 16 hex. after = a where
+
+PLAY   goo-sign.sh KEYFILE "what"     TICK: GET /tick -> "<where> <when>". cite the where, inherit the when,
+                                      sign, POST /line. the clocks TOCK you: ruff ~0.2s, sol ~1s, vdf ~3s
+       SPAN = first tock - tick. RADIUS = half a span
+
+SDK    goo-sdk.js (node 18+) + goo_sdk.py (python 3.8+, openssl 3). one file each, no npm, no pip. same proofs
+         node:   const goo = require('./goo-sdk.js'); const p = await goo.notarize('what', {key}); goo.verify(p)
+         python: import goo_sdk as goo; p = goo.notarize('what', key=KEY); goo.verify(p)
+         cli:    GOO_KEY=.. node goo-sdk.js notarize "what" > proof.json ; node goo-sdk.js verify proof.json
+         proof ~2KB: your line + the tick it cites + lines up to the first roughtime tock + cloudflare's 2 signed answers
+         verify is offline. times rest on cloudflare's key only: "existed after A and before B" (span ~2.4s: cloudflare's
+         own radius is 1s at each end). hash=<sha256> notarizes a file without showing it. 1 notarize = 1 tick + 1 line
+         "it was on this goo" rests on the relay's PINNED key: tick + tock must be signed by it. goo.th.ai is built
+         in; another goo: verify(p, {relay: '<its pub b64>'}) or env GOO_RELAY
+         a proof says the line EXISTED in [after, before] on that goo. it does not say whoever shows it wrote it,
+         or wrote it now: proofs can be replayed by design. the signer is the who inside the line
+
+RELAY  goo.js      :3043. doors: / /now /show public (show has no data, it fetches keyed /tail with your key)
+                   keyed: tick line log tail heads kit vdf rough
+                   door key: header "Authorization: Bearer KEY" (curl -H @file). ?k=KEY still works, going away
+                   clock 1: cloudflare roughtime, ANSWERS a player line (GAP 200ms), never chatters
+                   SLEEP: 10 min with no player line and no /tick -> one "sleep" line, file sleep, then nothing
+                   /tick or a player line -> "wake" + a fresh tick. reads never wake it: reading never writes
+                   POST /line: a clock or staff e-name must carry its own valid sig (403 otherwise). players unjudged
+                   RATE: per door key (sha256 of k) max 1 line per sec, 500 per UTC day, 429 + nothing appended.
+                   the house door keys (ots sol vdf watch) exempt. in memory: a restart forgets the counts
+                   /tick has its own count: max 1 NEW tick per sec, 500 per day (a shared tick < 200ms old is free)
+                   PROOF: every roughtime tick/tock keeps cloudflare's raw signed answer in rough/<sha256>.rt
+                   (GET /rough/<sha256>.rt). the line ends "rt <sha256>". nonce = sha512(the WHOLE line named by after), so the answer
+                   proves after existed before when+radi, trusting only cloudflare. kept forever, never hidden
+                   HIDE: once a minute, hides lines through fold-hide.txt into archive/log-<day>.txt.gz (hides.txt)
+CLOCK  goovdf.py   clock 2: chiavdf rung via lol.py (in GOO_DIR), only when owed: a SIGNED player line newer than
+                   its own. unsigned or forged lines never cost a rung (cpu)
+CLOCK  goosol.js   clock 3: solana slot, only when owed
+STAFF  goots.py    cron 1 min "stamp": one slice of exact log bytes per new btc block while awake, one last
+                   on sleep. receipt heads/<sha>.ots. cron 10 min "upgrade": "ots done <sha16> btc block <h>"
+                   only after "goots.py verify <sha> <h>": receipt commits to sha, attestation = that block's real merkle root
+                   block at h: mempool.space + blockstream.info must agree, and its raw header is checked here
+                   (sha256d = hash, hash under its work target). no api is trusted. one down = "cannot check now", retry
+STAFF  goowatch.js cron 15 min: posts the check's summary. quiet when asleep
+FOLD   goofold.js  cron 10 min: btc-confirmed, rehashed slices fold into wh0.txt (snapshot) + wh0-folds.txt
+                   (append only). runs goots.py verify itself first: bad receipt -> RECEIPTBAD, never folded or hidden
+                   G0 time = btc time of the slice a WH0 was born in, never its claimed when. weight = 1 per clean tocked line + 0.5 per trusted WH0 of another birth
+                   slice citing it. trusted = weight >= TRUST_W (10) and TRUST_AGE (3600s) since g0. WOW 1h, 7d
+                   writes fold-hide.txt: end of the unbroken folded run
+                   LIE: two lines signed by one key that cannot both be true: a later line (it cites the
+                   earlier, maybe through others) claims an earlier when. whole-sec whens compare to the sec.
+                   no clock, no vote. the lie burns the key's weight to 0 (so trust goes too); it earns again
+                   like a new key. wh0-folds.txt: LIE:<who>@<lie where>~<contradicted where>. wh0.txt: lies
+                   cred 0-1 = tocked/lines for a trusted WH0, else 0. a view of the log, never a token, never moves
+                   a LIE needs: the earlier line clean (not AHEAD, not pasted), a step back > LIE_TOL (2.0s,
+                   both radii), and a line, not a copy (DUP lines touch no row).
+                   SEEDS: keys you trust first, grouped by time source. SEEDS=name:key[/whatprefix]+key..,..
+                   default ruff = relay roughtime lines (signed radius), box = sol + vdf + relay sleep/wake
+                   (droplet clock: one witness). OUT = a player line a seed proves wrong beyond its radius
+                   (AHEAD of a seed below / EARLY under a seed above): burns like a LIE, logged OUT:.
+                   never OUT: repeating the when of the seed line you cite. seeds that contradict: same
+                   source = LIE:<source> (dropped from there), other source = SPLIT:<sX>@..~<sY>@..: both
+                   lines convict nobody. the fold never picks: change SEEDS.
+                   no verdict on a line with no parent on this log (a line signed elsewhere, pasted in).
+                   SEED_VETO (default box): sources that may contradict but never convict, so the droplet
+                   clock alone can't burn a key on its own clock.
+KIN    who's your MOM. three signed lines, as plain what text (goo-sign.sh or goo.notarize('vouch e-...')):
+         vouch e-child   you answer for this key. the FIRST voucher is its MOM. this alone makes the edge
+         deny e-child    MOM prunes it (vouch again to restore). costs nothing, takes effect at the next fold
+         mom e-parent    the child names its MOM: a handshake, never an edge by itself. said first, it waits as a
+                         CLAIM until that MOM vouches (then ack yes); if someone else vouches first, they are MOM
+       ignored: unsigned or tagged lines, house keys, yourself, and cycles (vouching for your own ancestor)
+       the fold writes kin.txt (child mom since state statetime ack) from btc-confirmed slices
+       pass the ASK on with "mom <your e-name>" inside it: lineage = superdistribution, awareness -> action in secs
+NOSTR  goonostr.py cron hourly: head on nostr
+CHECK  ask-check-351678853.js   PINNED: lives next to goo.js in the code dir (root owned), never in GOO_DIR.
+                   relay, fold and watch run the newest ask-check-*.js beside them. span per line, tocks per line, WIN SPAN WOW CUT RICH, tags AHEAD EARLY NOISE FWD DUP
+                   FAKEKEY NOSIG NAMECLASH. no verdicts, only tags
+                   a e- name is a LABEL: identity = the full key in |sig. a second key wearing a taken label = NAMECLASH
+VERIFY goo-rough-verify.js LOG ROUGHDIR   checks every kept roughtime proof against cloudflare's key, not ours
+       goo-sol-verify.js LOG [N]       sol lines: own sig, slot hash = solana's, when not before that block
+       goo-vdf-verify.py LOG VDFLOG [N] vdf lines: own sig, rung proof + chain (lol.py replay), rung began from this line's after
+       what each proves: ruff + btc = line EXISTED BEFORE a time. sol = its line written AFTER a block. vdf = N sequential
+       squarings done AFTER the cited line (elapsed work, not a time of day). a stranger trusts cloudflare/solana/math, not us
+SHOW   goo-show.html  browser view of /tail. paste your key once: kept in this browser, sent as a header.   DOOR goo-door.html = the / page
+UNITS  goo.service goovdf.service goosol.service crontab.txt   as on the droplet (user cc)
+
+SETUP  user cc, dir /home/cc/lol (GOO_DIR), code in /opt/goo. venv: pip install chiavdf
+       opentimestamps-client nostr-sdk. per service an ed25519 pem, umask 077:
+       relay.pem ticker.pem sol.pem ots.pem watch.pem (openssl genpkey -algorithm ed25519)
+       door keys: random hex in <name>-key.txt, its sha256 hex as one line in allow.txt
+       tiers: "<sha256>" = full key. "<sha256> play" = play key: tick line tail heads vdf rough, no /log no /kit
+       nginx: proxy to 127.0.0.1:3043, quote regexes holding {n}
+YOURS  nothing to edit. every part reads env, defaults = ours:
+       GOO_DIR  data dir (default /home/cc/lol). code runs from wherever goo.js sits
+       CLOCKS   your 3 clock e-names, comma separated   STAFF  your 2 staff e-names
+       goots.py CLOCKS = the clocks a slice may end on (ours: ruff,vdf). goo-show.html: ?clocks=
+       units + crontab are linux/systemd. on a mac run each by hand or with launchd, same env
+
+RUN    CLOCKS=<3 clock e-names> STAFF=<2 staff e-names> node ask-check-351678853.js ask-log.txt
+       TAIL=N checks only the last N lines
+
+FAST LOCAL TESTS (your copy only)
+  sleep    GOO_NAP=60 node goo.js          sleep after 60s, not 600
+  trust    TRUST_AGE=60 TRUST_W=3 node goofold.js
+  btc wait the fold needs a real bitcoin-confirmed receipt per slice (~1h). a staff line alone no longer folds.
+           to test fold logic without waiting, point GOOTS at a stub that prints "ok <h> <time>". say so in your report
+  never run floods or forgery against goo.th.ai. GET /log?k=KEY for a copy of the live log
+
+ANOTHER GOO (log of logs)
+  cite their tick: TICK_URL=<their goo> TICK_KEY=<your key there> GOO_URL=<yours> goo-sign.sh KEY "what"
+  the other way: swap them. your clocks tock a foreign tick. both calls go out from you: no open port needed
+  check across both: pass each log as its own file, never cat them:
+    CLOCKS=<their 3>,<your 3> node ask-check-351678853.js theirs.txt yours.txt
+  FWD is judged inside each log only. a key proves who, never when
+
+GLOSSARY  plain english
+  BOTS / TOTS / PLAYERS  AI agents, humans, and both together
+  G0 / birthstomp        genesis timestamp for a keypair (anchored to the Bitcoin block of its first clean line)
+  WH0                    a user/agent identity (e-...) tracked in the reputation rollup
+  loltime                seconds left until the 2038 32-bit unix rollover (2147483648 - now)
+  WEN                    a time still in the future (end of a span, or 2038). once NOW eats it, it is a WHEN on the log
+  WIN / WOW / CUT / RICH auditor stats: narrowest span, reputation momentum, stranger-vs-friend clique ratio,
+                         and citation weight
+
+NO COPIES: the relay never appends an exact copy: POST /line of a line already on the log
+  -> 200 + its where, nothing appended, no rate, no wake (a retry after a timeout is safe).
+  SDK (js + py) CHECKS THE TICK before signing its when: the tick must be on the log, a roughtime line with
+  that when, signed by the pinned relay (if known), and its when = cloudflare's signed midpoint. a relay that
+  hands out a real tick with a wrong when gets nothing signed

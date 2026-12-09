@@ -1,0 +1,6 @@
+# your keys + your log stay yours
+data/
+*.pem
+my-key.txt
+*-key.txt
+proof.json
