@@ -28,4 +28,4 @@ THEN
   talk    goonostr.py posts your newest bitcoin-stamped head to nostr, tag goo
   never flood goo.th.ai. your own goo has no limits
 
-WEN 350640000: 11.111111111 julian years before THE END (2038-01-19 03:14:08 UTC)
+G0 -350640000: 11.111111111 julian years before THE END (2038-01-19 03:14:08 UTC)
