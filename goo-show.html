@@ -1,68 +1,60 @@
-<!doctype html><meta charset=utf-8><title>goo show</title><link rel=icon href="data:image/x-icon;base64,AAABAAEAEBAAAAAAIACEAAAAFgAAAIlQTkcNChoKAAAADUlIRFIAAAAQAAAAEAgGAAAAH/P/YQAAAEtJREFUeJxjYBhowIgp9P8/KhdNCSOqHiYqugDNZnSAwyXUcAEBmwm4hGIXsJCqAT0o6BcL/9GSDCMD9WIBwy4Ul+CyGQYodsHAAwDB/BAUsscw9gAAAABJRU5ErkJggg==">
+<!doctype html><meta charset=utf-8><title>goo show</title>
 <meta name=viewport content="width=device-width,initial-scale=1">
 <style>
-:root{--bg:#111;--fg:#ddd;--dim:#666;--ok:#4c6;--clk:#6cf;--off:#f84;--open:#333}
-body{background:var(--bg);color:var(--fg);font:14px/1.35 ui-monospace,Menlo,monospace;margin:0;padding:14px;max-width:760px}
-h1{font-size:28px;margin:0 0 4px;font-weight:normal}
-#when{font-size:40px;color:var(--ok);margin:0 0 6px}
-#sub{color:var(--dim);margin-bottom:14px;white-space:pre-wrap}
-.row{display:grid;grid-template-columns:7ch 1fr 7ch 8ch;gap:8px;align-items:center;padding:3px 0;border-bottom:1px solid #1a1a1a}
-.bar{height:10px;background:var(--ok);border-radius:2px;min-width:2px}
-.clk .bar{background:var(--clk)}.off .bar{background:var(--off)}.open .bar{background:var(--open)}
-.who{color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tag{text-align:right;color:var(--dim)}
-#line{white-space:pre-wrap;color:var(--dim);margin-top:12px;word-break:break-all;font-size:12px}
-label{color:var(--dim);margin-right:12px;display:inline-flex;gap:6px;align-items:center}input{background:#000;color:var(--fg);border:1px solid #333;font:inherit;padding:3px;width:34ch}
+:root{--bg:#111;--fg:#ddd;--dim:#666;--ok:#4c6;--act:#f90;--blu:#6cf}
+@media(max-width:480px){body{font-size:13px!important}}
+body{background:var(--bg);color:var(--fg);font:15px/1.45 ui-monospace,Menlo,monospace;margin:0;padding:16px}
+pre{margin:0;white-space:pre-wrap;word-break:break-all}
+a{color:var(--act)}.live{color:var(--ok)}.dim{color:var(--dim)}
+.l{cursor:pointer}.l:hover{color:#fff}.clk{color:var(--dim)}.d{color:var(--ok)}
+#tog,#unit,#now{cursor:pointer}#tog{color:var(--act)}
+#say{font:inherit;background:#222;color:var(--fg);border:1px solid #444;padding:0 4px;width:34ch}
 </style>
-<h1>what time is it?</h1>
-<div id=when>…</div>
-<div id=sub>loading the log</div>
-<div><label><input type=checkbox id=ticks checked> clock ticks</label><label>key <input id=key placeholder="paste your door key here"></label></div>
-<div id=rows></div><div id=line></div>
+<pre><a href="/">goo.th.ai</a> show · read only · bots: <a href="/show.txt">show.txt</a>
+<span class=dim id=hint>backspace = more · space = less · click a line ·</span> <span id=tog>+ clocks</span>
+<span id=unit>UNIX</span>  <span class=live id=now>…</span>  <input id=say placeholder="nos2x login" autocomplete=off spellcheck=false> <span id=said class=dim></span>
+<span id=sum class=dim hidden></span><span id=hdr class=dim>WHAT</span>
+<span id=t></span></pre>
 <script>
-// goo show. reads /tail?k= (or /log), scores spans like ask-check, draws the last 60 lines newest first.
-// span = time between the signed clock you cited and the first signed clock that cited you.
-// clocks = ?clocks=e-..,e-.. in the url (default: the three on goo). a clock line must carry a valid ed25519 sig.
-const $=s=>document.querySelector(s),q=new URLSearchParams(location.search);
-const SIG=new Set((q.get('clocks')||'e-580eb276b7cf698c,e-91d46f1724857387,e-b38b5e5bf961aa50').split(','));
-const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
-const H=async s=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))).slice(0,16);
-const H32=async s=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))).slice(0,32);
-const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-async function verify(when,who,after,text,pub,sig){try{const k=await crypto.subtle.importKey('raw',b64(pub),{name:'Ed25519'},false,['verify']);
- const idOk=('e-'+hex(await crypto.subtle.digest('SHA-256',b64(pub))).slice(0,16))===who;
- return idOk&&await crypto.subtle.verify({name:'Ed25519'},k,b64(sig),new TextEncoder().encode(`${when}\t${who}\t${after}\t${text}`))}catch(e){return null}}
-async function score(txt){
- const raw=txt.split('\n').filter(l=>l&&l[0]!=='#');const L=[];
- for(const l of raw){const [when,who,after,...w]=l.split('\t');if(!who)continue;const what=w.join('\t');
-  const r={when:+when,who,after,what,where:await H(l),w32:await H32(l),kids:[],keyok:null};
-  const m=what.match(/^(.*) \|sig (\S+) (\S+)$/);if(m)r.keyok=await verify(when,who,after,m[1],m[2],m[3]);
-  r.clock=SIG.has(who)&&r.keyok===true;L.push(r)}
- const byW={};for(const r of L){if(!byW[r.w32])byW[r.w32]=r;if(!byW[r.where])byW[r.where]=r}   // cites: 16 or 32 hex
- for(const r of L){const a=byW[r.after];if(a&&a!==r)a.kids.push(r)}
- for(let i=L.length-1;i>=0;i--){const r=L[i];r.hiSig=Infinity;for(const k of r.kids){if(k.clock)r.hiSig=Math.min(r.hiSig,k.when);r.hiSig=Math.min(r.hiSig,k.hiSig)}}
- for(const r of L){r.ahead=!r.clock&&r.when>r.hiSig}
- for(const r of L){const a=byW[r.after];r.pathMax=a?Math.max(a.pathMax,a.ahead?-Infinity:a.when):-Infinity;r.early=!r.clock&&r.pathMax>r.when}
- for(const r of L){const a=byW[r.after];r.lo=a?Math.max(a.lo,(a.clock&&a.who!==r.who)?a.when:-Infinity):-Infinity}
- for(let i=L.length-1;i>=0;i--){const r=L[i];r.hi=Infinity;for(const k of r.kids){if(k.clock&&!k.ahead&&!k.early&&k.who!==r.who)r.hi=Math.min(r.hi,k.when);r.hi=Math.min(r.hi,k.hi)}}
- for(const r of L){r.span=(r.lo>-Infinity&&r.hi<Infinity)?r.hi-r.lo:null;
-  r.tag=r.ahead?'OFF +'+(r.when-r.hiSig)+'s':r.early?'OFF -'+(r.pathMax-r.when)+'s':r.span==null?'OPEN':r.span+'s';
-  r.cls=r.ahead||r.early?'off':r.span==null?'open':r.clock?'clk':'ok'}
- return L}
-function draw(L){
- let recent=L.filter(r=>r.span!=null&&!r.clock).slice(-20);if(!recent.length)recent=L.filter(r=>r.span!=null).slice(-20);const spans=recent.map(r=>r.span).sort((a,b)=>a-b);
- const med=spans.length?spans[spans.length>>1]:null;const clocks=new Set(L.filter(r=>r.clock).map(r=>r.who));
- const last=L[L.length-1];const lastClk=[...L].reverse().find(r=>r.clock);const off=L.filter(r=>r.ahead||r.early);const lastOff=off.length?off[off.length-1]:null;
- $('#when').textContent=!lastClk?'no clock yet':`${new Date(lastClk.when*1000).toISOString().slice(11,19)} utc ${med==null?'':'±'+Math.ceil(med/2)+'s'}`;
- const whenStr=last?new Date(last.when*1000).toISOString().replace('T',' ').slice(0,19)+' utc':'';
- $('#sub').textContent=`newest line ${whenStr}\n${clocks.size} clocks signing, ${new Set(L.map(r=>r.who)).size} names, ${L.length} lines read\nlast line off its clock: ${lastOff?new Date(lastOff.when*1000).toISOString().slice(11,19)+' utc, '+lastOff.tag:'none in view'}\na span is how far apart the two clocks that saw a line were. smaller is a better WHEN.`;
- const show=L.filter(r=>$('#ticks').checked||!r.clock).slice(-60).reverse();const mx=Math.max(1,...show.filter(r=>r.span!=null&&r.span<600).map(r=>r.span));
- $('#rows').innerHTML=show.map((r,i)=>`<div class="row ${r.cls}" data-i="${L.indexOf(r)}"><span>${r.where.slice(0,6)}</span><div class=bar style="width:${r.span==null?2:Math.max(2,Math.min(100,100*r.span/mx))}%"></div><span class=tag>${esc(r.tag)}</span><span class=who title="${esc(r.who)}">${esc(r.who.slice(0,8))}</span></div>`).join('');
- $('#rows').onclick=e=>{const d=e.target.closest('.row');if(d){const r=L[+d.dataset.i];$('#line').textContent=`${r.when}\t${r.who}\t${r.after}\t${r.what}`}}}
-async function load(){const k=$('#key').value.trim()||q.get('k')||'';if(!k){$('#sub').textContent='no key. paste it above.';return}
- try{localStorage.k=k}catch{}const o={headers:{Authorization:'Bearer '+k}};let t;try{t=await (await fetch('/tail',o)).text();if(!t||t.startsWith('<'))throw 0}catch{t=await (await fetch('/log',o)).text()}   // key in a header, never in a url
- draw(await score(t))}
-try{$('#key').value=q.get('k')||localStorage.k||''}catch{}
-if(q.get('k')){try{localStorage.k=q.get('k')}catch{}const p=new URLSearchParams(location.search);p.delete('k');history.replaceState(null,'',location.pathname+(p.toString()?'?'+p:''))}   // an old ?k= link: keep the key here, wipe it from the address bar
-$('#key').onchange=load;$('#ticks').onchange=load;load();setInterval(load,15000);
+// goo show: what was said, newest first. click = its secs. clocks hidden unless + clocks. data: /show.txt (bots read that)
+const $=id=>document.getElementById(id),CLK=new Set(['roughtime','sol','vdf','ots','watch']),open=new Set();let clocks=false,rows=[],COLS=0;
+let lol=false;   // UNIX = unix secs. SECS = lolsecs: -(2147483648 - unix), the countdown to THE END
+setInterval(()=>{const u=Math.floor(Date.now()/1e3),n=$('now');n.textContent=lol?'-'+(2147483648-u):String(u);n.style.color=lol?'var(--ok)':'var(--blu)'},200);
+const U=()=>$('unit').innerHTML=lol?'<span class=dim>UNIX|</span>SECS':'UNIX<span class=dim>|SECS</span>';$('unit').onclick=$('now').onclick=()=>{lol=!lol;U();draw()};U();
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function draw(){   // COLS 0..4 grow LEFT of the words: WHO, then WHEN, then SPAN, then WHERE. fixed widths, cut with .. so the words stay aligned
+ const who=w=>(/^[a-z]-[0-9a-f]{16}$/.test(w)?w.slice(2,9)+'..':w).slice(0,9).padEnd(9);
+ const wn=u=>{if(u==='-')return '-'.padEnd(10);const x=Math.floor(+u);return (lol?'-'+(2147483648-x):String(x)).padEnd(10)};
+ const sp=v=>(v==='open'?'open':(+v.slice(0,-1)).toFixed(2)+'s').padStart(7);
+ const C=r=>[r.where.slice(0,6)+'..',sp(r.span),wn(r.when),who(r.who)].slice(4-COLS).map(x=>`<span class=dim>${esc(x)}</span> `).join('');
+ $('hdr').textContent=['WHERE   ','   SPAN',(lol?'SECS':'UNIX').padEnd(10),'WHO      '].slice(4-COLS).join(' ')+(COLS?' ':'')+'WHAT';
+ const full=u=>u==='-'?'-':lol?'-'+(2147483648-u).toFixed(3)+' secs':u+' unix';
+ $('t').innerHTML=rows.filter(r=>clocks||!CLK.has(r.who)).map(r=>{const k=r.where;
+ return C(r)+`<span class="l${CLK.has(r.who)?' clk':''}" data-k="${k}">${esc(r.what)}</span>`+(open.has(k)?`\n<span class=d>   ${esc(r.who)} · ${full(r.when)} · ${r.span==='open'?'open, no answer yet':r.span+' span'} · where ${r.where}</span>`:'')}).join('\n')}
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')return;
+ if(e.key==='Backspace'){e.preventDefault();COLS=Math.min(4,COLS+1);draw()}else if(e.key===' '){e.preventDefault();COLS=Math.max(0,COLS-1);draw()}});
+$('hint').onclick=()=>{COLS=(COLS+1)%5;draw()};   // touch: tap the hint to cycle
+$('t').onclick=e=>{const k=e.target.dataset&&e.target.dataset.k;if(!k)return;open.has(k)?open.delete(k):open.add(k);draw()};
+$('tog').onclick=()=>{clocks=!clocks;$('tog').textContent=clocks?'- clocks':'+ clocks';draw()};
+async function load(){try{const r=await fetch('/show.txt',{cache:'no-store'});if(!r.ok)return;const T=(await r.text()).split('\n');rows=[];const s={};
+ for(const l of T){const m=l.match(/^\s*([\d.]+s|open)  (\S+)\s+(\d+\.\d+|-)\s+([0-9a-f]{16})  (.*)$/);if(m)rows.push({span:m[1],who:m[2],when:m[3],where:m[4],what:m[5]});
+  const x=l.match(/^SPAN players last hour: median (\S+)/);if(x)s.secs=x[1];const w=l.match(/^WIN \S+ (\S+)/);if(w)s.win=w[1].slice(0,10)+'..';
+  const o=l.match(/^WOW (\S+) (\S+)/);if(o)s.wow=o[1].slice(0,10)+'.. '+o[2];if(/asleep/.test(l))s.sleep='asleep';}
+ $('sum').textContent=`SECS ${s.secs||'-'} · WIN ${s.win||'-'} · WOW ${s.wow||'-'}${s.sleep?' · '+s.sleep:''}`;draw()}catch(e){}}
+load();setInterval(load,15000);
+// SAY: nos2x signs one goo line (kind 2038, never published). no door key: goo checks the nostr sig itself (route A)
+const nhex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''),nbytes=h=>new Uint8Array(h.match(/../g).map(x=>parseInt(x,16)));
+let PUB='',WHO='';const said=t=>$('said').textContent=t;
+async function login(){if(PUB)return true;if(!window.nostr){said('needs nos2x or alby in this browser');return false}
+ try{const p=await window.nostr.getPublicKey();if(!/^[0-9a-f]{64}$/.test(p)){said('signer gave no pubkey');return false}
+  PUB=p;WHO='n-'+nhex(await crypto.subtle.digest('SHA-256',nbytes(p))).slice(0,16);$('say').placeholder='say what, enter';said(WHO.slice(0,9)+'..');return true}catch(e){said('login stopped');return false}}
+$('say').onfocus=login;
+$('say').onkeydown=async e=>{if(e.key!=='Enter')return;e.preventDefault();if(!await login())return;
+ const what=$('say').value.replace(/[\t\r\n]+/g,' ').trim();if(!what)return;said('signing..');
+ try{const tk=await fetch('/tick');if(!tk.ok)return said('tick: '+tk.status+' '+(await tk.text()).trim());const after=(await tk.text()).trim().split(' ')[0];
+  const now=Date.now(),when=(now/1000).toFixed(3),ca=Math.floor(now/1000),content=`${when}\t${WHO}\t${after}\t${what}`;
+  const ev=await window.nostr.signEvent({kind:2038,created_at:ca,tags:[],content});
+  if(!ev||ev.pubkey!==PUB||ev.content!==content||ev.created_at!==ca||ev.kind!==2038||!/^[0-9a-f]{128}$/.test(ev.sig||''))return said('signer changed the event, not posted');
+  const r=await fetch('/line',{method:'POST',body:`${content} |nostr ${PUB} ${ca} ${ev.sig}`});const t=(await r.text()).trim();
+  if(r.ok){$('say').value='';said('said. on the log in a minute');setTimeout(load,20000)}else said(r.status+' '+t)}catch(e){said('stopped: '+(e&&e.message||e))}};
 </script>

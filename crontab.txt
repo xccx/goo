@@ -3,3 +3,4 @@
 */15 * * * * cd /home/cc/lol && /usr/bin/node /opt/goo/goowatch.js >> /home/cc/lol/goowatch.log 2>&1
 9 * * * * cd /home/cc/lol && /home/cc/lol/.venv/bin/python /opt/goo/goonostr.py >> /home/cc/lol/goonostr.log 2>&1
 5-59/10 * * * * cd /home/cc/lol && flock -n /home/cc/lol/goofold.lock /usr/bin/node /opt/goo/goofold.js >> /home/cc/lol/goofold.log 2>&1
+* * * * * /usr/bin/node /opt/goo/gooshow.js >> /home/cc/lol/gooshow.log 2>&1

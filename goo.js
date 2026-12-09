@@ -118,6 +118,51 @@ const RATE=new Map(),RATET=new Map(),day=()=>new Date().toISOString().slice(0,10
 const rateOk=(h,M=RATE)=>{if(HOUSEK.has(h))return true;const r=M.get(h);return !r||(Date.now()-r.t>=1000&&(r.d!==day()||r.n<500))};
 const rateAdd=(h,M=RATE)=>{if(HOUSEK.has(h))return;const r=M.get(h),d=day();if(!r||r.d!==d)M.set(h,{d,n:1,t:Date.now()});else{r.n++;r.t=Date.now()}};
 console.log('rate: house door keys exempt',HOUSEK.size);
+// ROUTE A: nostr door. while DIR/nostr-open exists, a line signed by any nostr key (nos2x..) enters with no door key.
+//   only n- lines whose BIP340 sig checks here. rate: 1/s + 500/day per nostr key, and the same for all keyless together
+const NKIND=2038,NOSTR=/^(.*) \|nostr ([0-9a-f]{64}) (0|[1-9][0-9]{0,11}) ([0-9a-f]{128})$/;
+const schnorrOk=(()=>{
+const P = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFC2Fn;
+const N = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141n;
+const G = [0x79BE667EF9DCBBAC55A06295CE870B07029BFCDB2DCE28D959F2815B16F81798n, 0x483ADA7726A3C4655DA4FBFC0E1108A8FD17B448A68554199C47D08FFB10D4B8n];
+const md = (a, m = P) => { const r = a % m; return r < 0n ? r + m : r };
+const pw = (b, e, m = P) => { let r = 1n; b = md(b, m); while (e > 0n) { if (e & 1n) r = r * b % m; b = b * b % m; e >>= 1n } return r };
+const int = b => BigInt('0x' + (b.length ? Buffer.from(b).toString('hex') : '0'));
+const b32 = x => Buffer.from(x.toString(16).padStart(64, '0'), 'hex');
+const sha = (...bs) => c.createHash('sha256').update(Buffer.concat(bs)).digest();
+const tagged = (tag, ...bs) => { const t = sha(Buffer.from(tag)); return sha(t, t, ...bs) };
+// jacobian points [X, Y, Z], Z = 0n is infinity. y^2 = x^3 + 7
+const INF = [0n, 1n, 0n];
+const dbl = ([X, Y, Z]) => { if (Z === 0n || Y === 0n) return INF;
+  const S = md(4n * X * Y * Y), M = md(3n * X * X), X3 = md(M * M - 2n * S);
+  return [X3, md(M * (S - X3) - 8n * Y * Y * Y * Y), md(2n * Y * Z)] };
+const add = (p, q) => { if (p[2] === 0n) return q; if (q[2] === 0n) return p;
+  const [X1, Y1, Z1] = p, [X2, Y2, Z2] = q, Z1s = Z1 * Z1 % P, Z2s = Z2 * Z2 % P;
+  const U1 = X1 * Z2s % P, U2 = X2 * Z1s % P, S1 = Y1 * Z2s * Z2 % P, S2 = Y2 * Z1s * Z1 % P;
+  if (U1 === U2) return S1 === S2 ? dbl(p) : INF;
+  const H = md(U2 - U1), R = md(S2 - S1), H2 = H * H % P, H3 = H2 * H % P, X3 = md(R * R - H3 - 2n * U1 * H2);
+  return [X3, md(R * (U1 * H2 - X3) - S1 * H3), H * Z1 * Z2 % P] };
+const mul = (k, p) => { let r = INF; for (let i = BigInt(k.toString(2).length) - 1n; i >= 0n; i--) { r = dbl(r); if ((k >> i) & 1n) r = add(r, p) } return r };
+const aff = ([X, Y, Z]) => { if (Z === 0n) return null; const zi = pw(Z, P - 2n), zi2 = zi * zi % P; return [X * zi2 % P, Y * zi2 * zi % P] };
+const liftX = x => { if (x >= P) return null; const y2 = md(x * x * x + 7n), y = pw(y2, (P + 1n) / 4n); if (y * y % P !== y2) return null; return [x, y & 1n ? P - y : y] };
+// schnorrOk(pub 32 bytes x-only, msg bytes, sig 64 bytes) -> true | false. any bad input = false, never throws
+function schnorrOk(pub, msg, sig) {
+  try {
+    pub = Buffer.from(pub); sig = Buffer.from(sig); msg = Buffer.from(msg);
+    if (pub.length !== 32 || sig.length !== 64) return false;
+    const Pt = liftX(int(pub)); if (!Pt) return false;
+    const r = int(sig.subarray(0, 32)), s = int(sig.subarray(32));
+    if (r >= P || s >= N) return false;
+    const e = md(int(tagged('BIP0340/challenge', sig.subarray(0, 32), pub, msg)), N);
+    const R = aff(add(mul(s, [G[0], G[1], 1n]), mul(md(N - e, N), [Pt[0], Pt[1], 1n])));
+    return !!R && (R[1] & 1n) === 0n && R[0] === r;
+  } catch (e) { return false }
+}
+return schnorrOk})();
+const nostrok=l=>{const [when,who,after,...w]=l.split('\t'),n=w.join('\t').match(NOSTR);if(!n||!/^n-[0-9a-f]{16}$/.test(who))return null;const pub=Buffer.from(n[2],'hex');
+ const id=c.createHash('sha256').update(JSON.stringify([0,n[2],+n[3],NKIND,[],`${when}\t${who}\t${after}\t${n[1]}`])).digest();
+ return 'n-'+c.createHash('sha256').update(pub).digest('hex').slice(0,16)===who&&schnorrOk(pub,id,Buffer.from(n[4],'hex'))?n[2]:null};
+const OPENF=DIR+'/nostr-open',OPENK='nostr-open';
 // TIERS: allow.txt line "<sha256 of key>" = full key, "<sha256 of key> play" = play key
 //   play: tick line tail + proofs (heads vdf rough), enough to play and to verify. full: also /log (whole file) and /kit
 const keyTier=k=>{if(!k)return null;const h=c.createHash('sha256').update(k).digest('hex');
@@ -129,9 +174,9 @@ http.createServer(async(q,s)=>{const u=new URL(q.url,'http://x'),dk=((q.headers.
   if(!nowP&&((sz!==nowSz&&age>15e3)||age>300e3)){nowSz=sz;nowP=nowCalc().then(r=>{nowC=r;nowT=Date.now();nowP=null})}   // public, numbers only
   return (nowC?Promise.resolve():nowP).then(()=>{s.writeHead(200,{'content-type':'application/json','cache-control':'no-store'});s.end(JSON.stringify({...nowC,asleep,...(asleep?{hands:0}:{})}))})}   // asleep: live, not cached. asleep = nobody playing now
  if(q.method==='GET'&&u.pathname==='/show')return fs.createReadStream(__dirname+'/goo-show.html').pipe((s.writeHead(200,{'content-type':'text/html; charset=utf-8'}),s));   // public page, no data in it: its data comes from keyed /tail, key in a header
- const tier=keyTier(dk);if(!tier)return end(403);
+ const tier=keyTier(dk),open=!tier&&fs.existsSync(OPENF)&&((q.method==='GET'&&u.pathname==='/tick')||(q.method==='POST'&&u.pathname==='/line'));if(!tier&&!open)return end(403);
  if(tier!=='full'&&(u.pathname==='/log'||u.pathname==='/kit'))return end(403,'a play key: no /log or /kit. /tail?n= gives up to 30000 lines\n');
- if(q.method==='GET'&&u.pathname==='/tick'){if(!(tickW===head&&Date.now()-tickT<GAP)){const kh=c.createHash('sha256').update(dk).digest('hex');
+ if(q.method==='GET'&&u.pathname==='/tick'){if(!(tickW===head&&Date.now()-tickT<GAP)){const kh=tier?c.createHash('sha256').update(dk).digest('hex'):OPENK;
   if(!rateOk(kh,RATET))return end(429,'slow down: max 1 new tick per sec, 500 per day, per door key\n');rateAdd(kh,RATET)}   // own count: a fresh tick writes a line, a shared one (< GAP old) is free. counted before any await
   await wake()}   // only a tick wakes goo. reads never write. an over-limit key cannot wake it
  // /tick: TICK before you speak. a fresh signed roughtime line to cite as your after; its where comes back. the clocks' answer to your line is the TOCK
@@ -157,7 +202,8 @@ http.createServer(async(q,s)=>{const u=new URL(q.url,'http://x'),dk=((q.headers.
    if(g&&weakEd(Buffer.from(g[1],'base64'),Buffer.from(g[2],'base64')))return end(400,'sig: a weak key or signature is never a signature\n')}   // junk never lands: same gates as every reader
   if(HOUSE.has(l.split('\t')[1])&&!keyok(l.split('\t')))return end(403,'a clock or staff name needs its own valid sig\n');   // nobody wears a house name: a fake clock line would mute that clock
   if(SEEN.has(H32(l)))return end(200,H32(l)+'\n');   // a COPY: already on the log. same where back, nothing appended, no rate, no wake
-  const kh=c.createHash('sha256').update(dk).digest('hex');
-  if(!rateOk(kh))return end(429,'slow down: max 1 line per sec, 500 per day, per door key\n');   // nothing appended
-  const w=add(l);if(w)rateAdd(kh);w?end(200,w+'\n'):end(507,'full\n');if(w&&!HOUSE.has(l.split('\t')[1]))wake()})   // a player line wakes goo
+  let kh,np=null;if(tier)kh=c.createHash('sha256').update(dk).digest('hex');else{np=nostrok(l);if(!np)return end(403,'no door key: only a line signed by your nostr key (nos2x, alby..)\n');kh='n:'+np;
+   if(!rateOk(OPENK))return end(429,'slow down: the open door takes max 1 line per sec, 500 per day, for everyone\n')}
+  if(!rateOk(kh))return end(429,'slow down: max 1 line per sec, 500 per day, per key\n');   // nothing appended
+  const w=add(l);if(w){rateAdd(kh);if(np)rateAdd(OPENK)}w?end(200,w+'\n'):end(507,'full\n');if(w&&!HOUSE.has(l.split('\t')[1]))wake()})   // a player line wakes goo
 }).listen(3043,'127.0.0.1');

@@ -91,6 +91,11 @@ VERIFY goo-rough-verify.js LOG ROUGHDIR   checks every kept roughtime proof agai
        goo-vdf-verify.py LOG VDFLOG [N] vdf lines: own sig, rung proof + chain (lol.py replay), rung began from this line's after
        what each proves: ruff + btc = line EXISTED BEFORE a time. sol = its line written AFTER a block. vdf = N sequential
        squarings done AFTER the cited line (elapsed work, not a time of day). a stranger trusts cloudflare/solana/math, not us
+OPEN   nostr door: while GOO_DIR/nostr-open exists, an n- line with a valid nostr sig (BIP340, checked in goo.js)
+       enters with NO door key, and /tick works keyless. rate: 1/s + 500/day per nostr key, and the same for all
+       keyless together. reads stay keyed. rm the file = door keys only, no restart
+SHOWTX gooshow.js  cron 1/min as cc, skips while asleep: runs the check, writes show.txt (span who when where what,
+                   newest first) for /show and for bots. read only, nothing secret
 SHOW   goo-show.html  browser view of /tail. paste your key once: kept in this browser, sent as a header.   DOOR goo-door.html = the / page
 UNITS  goo.service goovdf.service goosol.service crontab.txt   as on the droplet (user cc)
 
