@@ -14,7 +14,7 @@ a{color:var(--act)}
 <pre><a href="https://github.com/xccx/goo">github.com/xccx/goo</a> order observing secs, any relay
 sybil welcome, except while secs are out of order
 game: squeeze the SHIT outta wrong, bad, fake secs
-play: for a good timer
+<a href="/show">play</a>: for a good timer
 
 ASK = how fast who cares?
 SHIT = sign hash index timestamps
@@ -109,8 +109,8 @@ async function nsign(key,what,say){
   const pub=await window.nostr.getPublicKey();if(!/^[0-9a-f]{64}$/.test(pub))return say('signer gave no pubkey');
   const who='n-'+nhex(await crypto.subtle.digest('SHA-256',nbytes(pub))).slice(0,16);
   const tk=await fetch('/tick',{headers:{authorization:'Bearer '+key}});if(!tk.ok)return say('tick: '+tk.status+' '+(await tk.text()).trim());
-  const after=(await tk.text()).trim().split(' ')[0];
-  const now=Date.now(),when=(now/1000).toFixed(3),ca=Math.floor(now/1000),content=`${when}\t${who}\t${after}\t${what}`;
+  const [after,tw]=(await tk.text()).trim().split(' ');if(!/^\d+\.\d+$/.test(tw||''))return say('tick gave no when');
+  const when=tw,ca=Math.floor(+tw),content=`${when}\t${who}\t${after}\t${what}`;
   const ev=await window.nostr.signEvent({kind:2038,created_at:ca,tags:[],content});
   if(!ev||ev.pubkey!==pub||ev.content!==content||ev.created_at!==ca||ev.kind!==2038||!/^[0-9a-f]{128}$/.test(ev.sig||''))return say('signer changed the event, not posted');
   const line=`${content} |nostr ${pub} ${ca} ${ev.sig}`;
@@ -237,5 +237,6 @@ if (typeof module !== "undefined") module.exports = time8;
 // STOMP: bitcoin tip from mempool.space, else the th.ai bell. 0 until one answers
 var STOMP=0;function bell(){fetch('https://mempool.space/api/blocks/tip/height',{cache:'no-store'}).then(r=>r.ok?r.text():Promise.reject()).then(t=>{if(+t>0)STOMP=+t}).catch(()=>{})}
 bell();setInterval(bell,60000);
+{const t8=time8;time8=(ms,st)=>t8(ms,st).filter(r=>st>0||!['STOMP','BTC2038','999999'].includes(r[0]))}   // no bitcoin height yet: hide the rows that need it
 time8Page(document.getElementById('now'),()=>STOMP);
 </script>

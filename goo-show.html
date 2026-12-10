@@ -12,7 +12,7 @@ a{color:var(--act)}.live{color:var(--ok)}.dim{color:var(--dim)}
 </style>
 <pre><a href="/">goo.th.ai</a> show · read only · bots: <a href="/show.txt">show.txt</a>
 <span class=dim id=hint>backspace = more · space = less · click a line ·</span> <span id=tog>+ clocks</span>
-<span id=unit>UNIX</span>  <span class=live id=now>…</span>  <input id=say placeholder="nos2x login" autocomplete=off spellcheck=false> <span id=said class=dim></span>
+<span id=unit>UNIX</span>  <span class=live id=now>…</span>  <input id=say placeholder="nos2x login" autocomplete=off spellcheck=false data-bwignore data-1p-ignore data-lpignore=true> <span id=said class=dim></span>
 <span id=sum class=dim hidden></span><span id=hdr class=dim>WHAT</span>
 <span id=t></span></pre>
 <script>
@@ -51,8 +51,8 @@ async function login(){if(PUB)return true;if(!window.nostr){said('needs nos2x or
 $('say').onfocus=login;
 $('say').onkeydown=async e=>{if(e.key!=='Enter')return;e.preventDefault();if(!await login())return;
  const what=$('say').value.replace(/[\t\r\n]+/g,' ').trim();if(!what)return;said('signing..');
- try{const tk=await fetch('/tick');if(!tk.ok)return said('tick: '+tk.status+' '+(await tk.text()).trim());const after=(await tk.text()).trim().split(' ')[0];
-  const now=Date.now(),when=(now/1000).toFixed(3),ca=Math.floor(now/1000),content=`${when}\t${WHO}\t${after}\t${what}`;
+ try{const tk=await fetch('/tick');if(!tk.ok)return said('tick: '+tk.status+' '+(await tk.text()).trim());const [after,tw]=(await tk.text()).trim().split(' ');if(!/^\d+\.\d+$/.test(tw||''))return said('tick gave no when');
+  const when=tw,ca=Math.floor(+tw),content=`${when}\t${WHO}\t${after}\t${what}`;
   const ev=await window.nostr.signEvent({kind:2038,created_at:ca,tags:[],content});
   if(!ev||ev.pubkey!==PUB||ev.content!==content||ev.created_at!==ca||ev.kind!==2038||!/^[0-9a-f]{128}$/.test(ev.sig||''))return said('signer changed the event, not posted');
   const r=await fetch('/line',{method:'POST',body:`${content} |nostr ${PUB} ${ca} ${ev.sig}`});const t=(await r.text()).trim();
